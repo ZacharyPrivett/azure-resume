@@ -4,35 +4,34 @@ import React, { useEffect, useState } from 'react'
 import { VisitCount } from '@/data/types'
 
 const Counter: React.FC = () => {
-  const [count, setCount] = useState<VisitCount | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  // Try to load previous count from localStorage, otherwise null
+  const [count, setCount] = useState<VisitCount | null>(() => {
+    if (typeof window !== "undefined") {
+      const prev = localStorage.getItem("resumeCounter");
+      if (prev !== null) {
+        return { count: Number(prev) } as VisitCount;
+      }
+    }
+    return null;
+  });
 
   useEffect(() => {
     fetch('https://getresumewebappvisitcount.azurewebsites.net/api/GetResumeCounter?')
       .then((res) => res.json())
-      .then((count) => {
-        setCount(count)
-        setLoading(false);
+      .then((data) => {
+        setCount(data);
+        if (typeof window !== "undefined") {
+          localStorage.setItem("resumeCounter", String(data.count));
+        }
       })
-      .catch((err) => console.log('Fetch error:', err));
-
+      .catch((err) => {
+        console.log('Fetch error:', err);
+      });
   }, []);
 
-  console.log(count);
-
-  if (loading) {
-    return (
-      <div>
-        <h1>Loading...</h1>
-      </div>
-    )  
-  }
-  
   return (
     <div>
-      <h1>
-        This site have been viewed {count?.count} times
-      </h1>
+      <h1>Visitor Count: {count ? count.count : "N/A"}</h1>
     </div>
   )
 }
